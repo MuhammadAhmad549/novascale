@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import Navbar from './Components/Navbar';
 import Footer from './Components/Footer';
 import FloatingWhatsApp from './Components/FloatingWhatsApp';
 import Home from './Pages/Home';
-import { seoConfig, schemaMarkup } from './config/seo';
+import { schemaMarkup, generateMetaTags } from './config/seo';
 import { trackWebVitals } from './utils/performance';
 
 const Services = lazy(() => import('./Pages/Services'));
@@ -65,26 +64,53 @@ function App() {
     return () => window.clearInterval(intervalId);
   }, [page, pendingSection]);
 
+  useEffect(() => {
+    const meta = generateMetaTags(page);
+
+    document.title = meta.title;
+
+    const updateMeta = (attrType, attrName, content) => {
+      let element = document.head.querySelector(`meta[${attrType}="${attrName}"]`);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(attrType, attrName);
+        document.head.appendChild(element);
+      }
+      element.setAttribute('content', content);
+    };
+
+    updateMeta('name', 'description', meta.description);
+    updateMeta('name', 'keywords', meta.keywords);
+    updateMeta('property', 'og:title', meta.ogTitle);
+    updateMeta('property', 'og:description', meta.ogDescription);
+    updateMeta('property', 'og:image', meta.ogImage);
+    updateMeta('property', 'og:url', meta.canonicalUrl);
+    updateMeta('name', 'twitter:card', meta.twitterCard);
+    updateMeta('name', 'twitter:title', meta.twitterTitle);
+    updateMeta('name', 'twitter:description', meta.twitterDescription);
+    updateMeta('name', 'twitter:image', meta.twitterImage);
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = meta.canonicalUrl;
+
+    const ldScriptId = 'ld-json-schema';
+    let script = document.getElementById(ldScriptId);
+    if (!script) {
+      script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.id = ldScriptId;
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(schemaMarkup.organization);
+  }, [page]);
+
   return (
     <>
-      <Helmet>
-        <title>{seoConfig.site.title}</title>
-        <meta name="description" content={seoConfig.site.description} />
-        <meta name="keywords" content="digital agency, web development, design, marketing, AI" />
-        <meta property="og:title" content={seoConfig.site.title} />
-        <meta property="og:description" content={seoConfig.site.description} />
-        <meta property="og:image" content={seoConfig.site.image} />
-        <meta property="og:url" content={seoConfig.site.url} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:creator" content={seoConfig.site.twitterHandle} />
-        <meta name="twitter:title" content={seoConfig.site.title} />
-        <meta name="twitter:description" content={seoConfig.site.description} />
-        <link rel="canonical" href={seoConfig.site.url} />
-        <script type="application/ld+json">
-          {JSON.stringify(schemaMarkup.organization)}
-        </script>
-      </Helmet>
-
       <div className="min-h-screen bg-linear-to-br from-slate-50 via-gray-50 to-blue-50 text-gray-900 antialiased">
         <Navbar />
 
